@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TransitPulse - Coordinate picker</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; }
+    .bar { padding: 10px 14px; background: #fff; border-bottom: 1px solid #dde3e8; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .bar input[type=text] { height: 36px; padding: 0 10px; width: 240px; }
+    .bar button { height: 36px; padding: 0 12px; cursor: pointer; }
+    #map { height: 55vh; }
+    .out { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px; }
+    textarea { width: 100%; height: 22vh; font-family: monospace; font-size: 12px; }
+    h3 { margin: 0 0 4px; font-size: 14px; }
+    p { margin: 0; padding: 0 14px 8px; font-size: 13px; color: #52606d; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <input id="q" type="text" placeholder="Search a place, e.g. Jodhpur Junction">
+    <button id="go" type="button">Search</button>
+    <label><input type="radio" name="mode" value="stop" checked> Stop</label>
+    <label><input type="radio" name="mode" value="path"> Route point</label>
+    <button id="undo" type="button">Undo last</button>
+    <button id="clear" type="button">Clear all</button>
+  </div>
+  <p>Zoom in as far as you can, then click exactly on the stop (or on the road for route points). Click stops in travel order.</p>
+  <div id="map"></div>
+  <div class="out">
+    <div><h3>Stops (paste inside stops: [ ... ])</h3><textarea id="stopsOut" readonly></textarea></div>
+    <div><h3>Route path (optional, paste as path: [ ... ])</h3><textarea id="pathOut" readonly></textarea></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([26.28, 73.02], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let items = [];   // { kind, lat, lng, marker }
+    const line = L.polyline([], { color: '#0F766E', weight: 4 }).addTo(map);
+
+    function fmt(n) { return n.toFixed(5); }
+
+    function refresh() {
+      const stops = items.filter(i => i.kind === 'stop');
+      const pts = items.filter(i => i.kind === 'path');
+      document.getElementById('stopsOut').value = stops.map((s, n) =>
+        '      { name: "Stop ' + (n + 1) + '", lat: ' + fmt(s.lat) + ', lng: ' + fmt(s.lng) + ' }').join(',\n');
+      document.getElementById('pathOut').value = pts.map(p =>
+        '[' + fmt(p.lat) + ', ' + fmt(p.lng) + ']').join(',\n');
+      // draw the line through the path points, or through the stops if there are none
+      const src = pts.length ? pts : stops;
+      line.setLatLngs(src.map(i => [i.lat, i.lng]));
+    }
+
+    map.on('click', (e) => {
+      const kind = document.querySelector('input[name=mode]:checked').value;
+      const marker = L.circleMarker(e.latlng, {
+        radius: kind === 'stop' ? 8 : 4, color: '#12202B',
+        fillColor: kind === 'stop' ? '#fff' : '#0F766E', fillOpacity: 1, weight: 3
+      }).addTo(map);
+      items.push({ kind, lat: e.latlng.lat, lng: e.latlng.lng, marker });
+      refresh();
+    });
+
+    document.getElementById('undo').addEventListener('click', () => {
+      const last = items.pop();
+      if (last) map.removeLayer(last.marker);
+      refresh();
+    });
+    document.getElementById('clear').addEventListener('click', () => {
+      items.forEach(i => map.removeLayer(i.marker));
+      items = [];
+      refresh();
+    });
+
+    // Search a place name (uses OpenStreetMap's free search)
+    document.getElementById('go').addEventListener('click', async () => {
+      const q = document.getElementById('q').value.trim();
+      if (!q) return;
+      try {
+        const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q));
+        const data = await res.json();
+        if (data.length) map.setView([Number(data[0].lat), Number(data[0].lon)], 17);
+        else alert('Place not found. Try a different name or just move the map.');
+      } catch (err) {
+        alert('Search failed. You can still move the map by hand.');
+      }
+    });
+    document.getElementById('q').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('go').click();
+    });
+  </script>
+</body>
+</html>

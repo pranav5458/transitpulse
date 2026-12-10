@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TransitPulse - Operator dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dash-page">
+  <div class="dash-top">
+    <h1>Operator dashboard</h1>
+    <div>
+      <span id="status" class="info"></span>
+      <a href="/" class="dash-link">Passenger view</a>
+      <button id="logoutBtn" type="button">Log out</button>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="card-label">Active routes</div><div class="card-num" id="cActive">-</div></div>
+    <div class="card"><div class="card-label">Passengers sharing</div><div class="card-num" id="cSharing">-</div></div>
+    <div class="card"><div class="card-label">Accepted reports (5 min)</div><div class="card-num" id="cAccepted">-</div></div>
+    <div class="card"><div class="card-label">Rejected reports (5 min)</div><div class="card-num" id="cRejected">-</div></div>
+    <div class="card"><div class="card-label">Registered users</div><div class="card-num" id="cUsers">-</div></div>
+  </div>
+
+  <div class="dash-grid">
+    <div id="map"></div>
+    <div class="panel">
+      <h2>Routes</h2>
+      <table>
+        <thead><tr><th>Route</th><th>Sharing</th><th>Reports</th><th>Rejected</th><th>Confidence</th></tr></thead>
+        <tbody id="routesBody"></tbody>
+      </table>
+
+      <h2>Top contributors</h2>
+      <ul id="topList" class="plain"></ul>
+
+      <h2>Recently rejected reports</h2>
+      <ul id="rejectedList" class="plain"></ul>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="data.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TransitPulse</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app state-search">
+  <div id="map"></div>
+
+  <div class="topbar">
+    <span id="userName" class="pill"></span>
+    <span class="topright">
+      <a id="dashLink" href="/dashboard.html" class="pill hidden">Dashboard</a>
+      <button id="logoutBtn" type="button" class="pill">Log out</button>
+    </span>
+  </div>
+
+  <div class="topstack">
+    <div class="searchcard">
+      <div class="srow">
+        <span class="dot green"></span>
+        <input id="fromInput" list="stopList" placeholder="Pickup: type a stop" autocomplete="off" aria-label="From">
+        <button id="locBtn" type="button" class="ico" aria-label="Use my location">GPS</button>
+        <button id="fromMapBtn" type="button" class="ico" aria-label="Pick start on map">Map</button>
+      </div>
+      <div class="srow">
+        <span class="dot red"></span>
+        <input id="toInput" list="stopList" placeholder="Where to?" autocomplete="off" aria-label="To">
+        <button id="toMapBtn" type="button" class="ico" aria-label="Pick destination on map">Map</button>
+      </div>
+      <button id="findBtn" class="share" type="button">Find buses</button>
+    </div>
+
+    <div class="tripbar" id="tripBar">
+      <div class="tripbar-text"><span id="tripFrom"></span> <b>to</b> <span id="tripTo"></span></div>
+      <button id="editTrip" type="button" class="ico">Edit</button>
+    </div>
+
+    <p id="planMsg" class="msgbar"></p>
+  </div>
+
+  <div class="drawer" id="drawer">
+    <button id="drawerHandle" class="handle" type="button" aria-label="Expand or collapse panel"></button>
+    <h2 id="drawerTitle" class="dh">Buses for your trip</h2>
+    <button id="backBtn" class="linkbtn" type="button">&larr; Back to results</button>
+    <div id="planList"></div>
+
+    <div class="live">
+      <details>
+        <summary>Browse a single route</summary>
+        <select id="routeSelect" aria-label="Route"></select>
+        <p id="routeDesc" class="info"></p>
+      </details>
+
+      <label for="stopSelect">Boarding stop</label>
+      <select id="stopSelect"></select>
+
+      <p class="eta-label">Estimated arrival</p>
+      <p class="eta" id="eta">-- min</p>
+      <span class="badge" id="confidence">No data yet</span>
+      <p class="info" id="info">Waiting for reports...</p>
+
+      <button id="shareBtn" class="share" type="button">Share my location</button>
+      <p class="info" id="shareStatus">Location sharing is off.</p>
+    </div>
+    <datalist id="stopList"></datalist>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="guard.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

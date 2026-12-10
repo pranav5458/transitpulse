@@ -1,0 +1,11 @@
+# Routes from the Jodhpur city bus guide (end points only)
+Mandore to Pal Road | Mandore; Pal Road | 20
+Air Force to Kali Beri | Air Force Station; Kali Beri | 20
+Mata Ke Than to Mathuradas | Mata Ke Than; Mathuradas Mathur Hospital | 17
+Mandore to Chandpole | Mandore; Chandpole | 18
+Ghantaghar to Tanavada Fatak | Ghantaghar; Tanavada Fatak / Tanavada / Tanavara | 23
+Chopasni to Mandore Railway Station | Chopasni; Mandore Railway Station / Mandore | 30
+Ghantaghar to Kudi Housing Board | Ghantaghar; Paota; Kudi Housing Board / Kudi | 15
+Mandore Petrol Pump to Chopasni | Mandore Petrol Pump / Mandore; Chopasni | 26
+Bornada to Chopasni | Bornada / Boranada; Shikargarh; Chopasni | 15
+Banad to DPS | Banad / Banar; DPS Circle | 27

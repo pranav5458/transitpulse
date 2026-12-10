@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TransitPulse - Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <h1>TransitPulse</h1>
+    <p class="sub">Track your bus using locations shared by passengers.</p>
+
+    <div class="tabs">
+      <button id="tabLogin" class="tab active" type="button">Log in</button>
+      <button id="tabRegister" class="tab" type="button">Register</button>
+    </div>
+
+    <div id="nameRow" class="field hidden">
+      <label for="name">Name</label>
+      <input id="name" type="text" autocomplete="name">
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password">
+    </div>
+
+    <p id="message" class="message"></p>
+    <button id="submitBtn" class="share" type="button">Log in</button>
+  </main>
+  <script src="login.js"></script>
+</body>
+</html>
