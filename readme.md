@@ -4,7 +4,13 @@ Minor Project, CSE VII Semester, MBM University Jodhpur (2026-27)
 Team: Pranav Chawla (24UCSE4026), Vikas Kumar Meena (24UCSE4047)
 Guide: Dr. Abhishek Gaur
 
-Live demo: https://YOUR-APP.onrender.com
+Live demo: https://transitpulse-2ioq.onrender.com
+
+## Screenshots
+
+<img src="screenshots/home.png" width="230"> <img src="screenshots/login.png" width="230"> <img src="screenshots/live.png" width="230">
+
+<img src="screenshots/dashboard.png" width="700">
 
 ## What it does
 Many cities have no GPS devices on their buses. TransitPulse lets passengers voluntarily share their location during a trip. The server combines these reports to estimate where each bus is and when it will reach a stop.
@@ -46,7 +52,7 @@ Real buses are not available for testing, so a simulator creates passengers ridi
     node simulate.js 2
 
 (`2` is the number of simulated passengers per route.)
-To run it against the deployed site, set `BASE` first: `$env:BASE="https://YOUR-APP.onrender.com"`
+To run it against the deployed site, set `BASE` first: `$env:BASE="https://transitpulse-2ioq.onrender.com"`
 
 ## Data and limitations
 - The routes and their end points come from the Jodhpur city bus guide. Place names and coordinates come from OpenStreetMap.
