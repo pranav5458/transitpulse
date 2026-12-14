@@ -1,12 +1,52 @@
-// ---------- 1. Map ----------
-const map = L.map('map').setView([26.28, 73.02], 13);
+// ---------- 1. Map (no route is shown until the user picks a bus) ----------
+const map = L.map('map').setView([26.2389, 73.0243], 12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '&copy; OpenStreetMap contributors'
 }).addTo(map);
 const routeLayer = L.layerGroup().addTo(map);
 
-// ---------- 2. Page elements and user ----------
+// ---------- 2. Bus icon helpers (also used by nearby.js) ----------
+function busIcon(heading, small) {
+  const w = small ? 20 : 30;
+  const h = small ? 31 : 46;
+  return L.divIcon({
+    className: 'busicon',
+    iconSize: [w, h],
+    iconAnchor: [w / 2, h / 2],
+    html: '<div class="busbody" style="width:' + w + 'px;height:' + h + 'px;transform:rotate(' + Math.round(heading || 0) + 'deg)">' +
+      '<svg width="' + w + '" height="' + h + '" viewBox="0 0 30 46">' +
+      '<rect x="3" y="2" width="24" height="42" rx="7" fill="#0F766E" stroke="#fff" stroke-width="2.5"/>' +
+      '<rect x="7" y="6" width="16" height="8" rx="2.5" fill="#d9f2ee"/>' +
+      '<rect x="7" y="17" width="16" height="22" rx="2.5" fill="#0b5e57"/>' +
+      '<circle cx="9" cy="41" r="1.6" fill="#fff"/><circle cx="21" cy="41" r="1.6" fill="#fff"/>' +
+      '</svg></div>'
+  });
+}
+
+function bearing(a, b) {
+  const toRad = x => x * Math.PI / 180;
+  const toDeg = x => x * 180 / Math.PI;
+  const y = Math.sin(toRad(b[1] - a[1])) * Math.cos(toRad(b[0]));
+  const x = Math.cos(toRad(a[0])) * Math.sin(toRad(b[0])) -
+            Math.sin(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.cos(toRad(b[1] - a[1]));
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
+// Glide a marker to a new position instead of jumping
+function moveMarker(marker, to, ms) {
+  const from = marker.getLatLng();
+  if (marker._anim) cancelAnimationFrame(marker._anim);
+  const t0 = performance.now();
+  function step(now) {
+    const k = Math.min(1, (now - t0) / ms);
+    marker.setLatLng([from.lat + (to[0] - from.lat) * k, from.lng + (to[1] - from.lng) * k]);
+    if (k < 1) marker._anim = requestAnimationFrame(step);
+  }
+  marker._anim = requestAnimationFrame(step);
+}
+
+// ---------- 3. Page elements and user ----------
 const routeSelect = document.getElementById('routeSelect');
 const routeDesc = document.getElementById('routeDesc');
 const stopSelect = document.getElementById('stopSelect');
@@ -20,15 +60,12 @@ const userNameEl = document.getElementById('userName');
 const authToken = localStorage.getItem('token');
 const me = JSON.parse(localStorage.getItem('user') || '{}');
 
-let current = null;        // selected route
-let lastEstimate = null;   // latest estimate from the server
+let current = null;        // the route of the bus the user picked
+let lastEstimate = null;
+let busMarker = null;
+let lastBusPos = null;
 
-const busMarker = L.circleMarker([0, 0], {
-  radius: 12, color: '#fff', fillColor: '#0F766E', fillOpacity: 1, weight: 3
-}).bindTooltip('Bus (estimated)');
-let busOnMap = false;
-
-// ---------- 3. Live updates (Socket.IO) ----------
+// ---------- 4. Live updates (Socket.IO) ----------
 const socket = io({ auth: { token: authToken } });
 
 socket.on('connect', () => {
@@ -46,22 +83,35 @@ socket.on('estimate', (est) => {
   showEstimate();
 });
 
+function removeBus() {
+  if (busMarker) { map.removeLayer(busMarker); busMarker = null; lastBusPos = null; }
+}
+
 function showEstimate() {
+  if (!current) return;
   const est = lastEstimate;
   if (!est || !est.active) {
-    if (busOnMap) { map.removeLayer(busMarker); busOnMap = false; }
+    removeBus();
     etaEl.textContent = '-- min';
     confEl.textContent = 'No live data';
     confEl.className = 'badge';
     infoEl.textContent = 'No passengers are sharing on this route right now.';
     return;
   }
-  if (!busOnMap) { busMarker.addTo(map); busOnMap = true; }
-  busMarker.setLatLng([est.lat, est.lng]);
+
+  const pos = [est.lat, est.lng];
+  if (!busMarker) {
+    busMarker = L.marker(pos, { icon: busIcon(0), zIndexOffset: 1000 }).addTo(map).bindTooltip('Bus (estimated)');
+  } else {
+    if (lastBusPos && Math.abs(pos[0] - lastBusPos[0]) + Math.abs(pos[1] - lastBusPos[1]) > 0.00003) {
+      busMarker.setIcon(busIcon(bearing(lastBusPos, pos)));
+    }
+    moveMarker(busMarker, pos, 1500);
+  }
+  lastBusPos = pos;
 
   const eta = est.etas[stopSelect.value];
   etaEl.textContent = eta === null ? 'Passed' : (eta === 0 ? 'Arriving' : eta + ' min');
-
   confEl.textContent = est.confidence.charAt(0).toUpperCase() + est.confidence.slice(1) + ' confidence';
   confEl.className = 'badge ' + est.confidence;
 
@@ -71,19 +121,21 @@ function showEstimate() {
   infoEl.textContent = text;
 }
 
-// ---------- 4. Load a route ----------
+// ---------- 5. Show one route (only after the user taps a bus) ----------
 function loadRoute(index) {
   stopSharing();
   current = ROUTES[index];
   lastEstimate = null;
+  removeBus();
   const path = current.path || current.stops.map(s => [s.lat, s.lng]);
 
   routeLayer.clearLayers();
   const line = L.polyline(path, { color: '#0F766E', weight: 6 }).addTo(routeLayer);
+    L.polyline(path, { color: '#ffffff', weight: 3, opacity: 0.9, className: 'flowdash', interactive: false }).addTo(routeLayer);
   map.fitBounds(line.getBounds(), { padding: [30, 30] });
 
   stopSelect.innerHTML = '';
-    current.stops.forEach((stop, i) => {
+  current.stops.forEach((stop, i) => {
     if (!stop.virtual) {
       L.circleMarker([stop.lat, stop.lng], {
         radius: 8, color: '#12202B', fillColor: '#fff', fillOpacity: 1, weight: 3
@@ -91,7 +143,7 @@ function loadRoute(index) {
     }
     const option = document.createElement('option');
     option.value = i;
-    option.textContent = stop.virtual ? '(road point ' + i + ')' : stop.name;
+    option.textContent = stop.name;
     stopSelect.appendChild(option);
   });
   stopSelect.value = current.stops.length - 1;
@@ -104,7 +156,7 @@ function loadRoute(index) {
 stopSelect.addEventListener('change', showEstimate);
 routeSelect.addEventListener('change', () => loadRoute(routeSelect.value));
 
-// ---------- 5. Share my location (sends real reports) ----------
+// ---------- 6. Share my location (sends real reports) ----------
 let watchId = null;
 let userMarker = null;
 let lastSent = 0;
@@ -134,7 +186,7 @@ function startSharing() {
         userMarker.setLatLng([lat, lng]);
       }
 
-      if (Date.now() - lastSent < 3000) return;   // send at most every 3 seconds
+      if (Date.now() - lastSent < 3000) return;
       lastSent = Date.now();
 
       try {
@@ -149,7 +201,7 @@ function startSharing() {
           return;
         }
         const data = await res.json();
-        if (watchId === null) return;   // user already stopped sharing
+        if (watchId === null) return;
         if (data.accepted) {
           shareStatus.textContent = 'Sharing your location. Report accepted.';
           if (data.points !== undefined) updatePoints(data.points);
@@ -183,15 +235,7 @@ shareBtn.addEventListener('click', () => {
   if (watchId === null) startSharing(); else stopSharing();
 });
 
-// ---------- 6. Start ----------
-ROUTES.forEach((r, i) => {
-  const option = document.createElement('option');
-  option.value = i;
-  option.textContent = r.desc;
-  routeSelect.appendChild(option);
-});
-loadRoute(0);
-// ---------- 8. Trip planner ----------
+// ---------- 7. Trip planner ----------
 const planLayer = L.layerGroup().addTo(map);
 const fromInput = document.getElementById('fromInput');
 const toInput = document.getElementById('toInput');
@@ -200,19 +244,25 @@ const planList = document.getElementById('planList');
 const fromMapBtn = document.getElementById('fromMapBtn');
 const toMapBtn = document.getElementById('toMapBtn');
 
-// Stop names for the autocomplete lists (same name = same place)
+// Every place the user can type: searchable places and bus stops
 const stopByName = {};
-ROUTES.forEach(r => r.stops.forEach(s => { if (!s.virtual) stopByName[s.name.toLowerCase()] = s; }));
+function addPlace(name, lat, lng, type) {
+  const k = name.toLowerCase();
+  if (!stopByName[k]) stopByName[k] = { name: name, lat: lat, lng: lng, type: type };
+}
+if (typeof PLACES !== 'undefined') PLACES.forEach(p => addPlace(p.n, p.lat, p.lng, p.t));
+ROUTES.forEach(r => r.stops.forEach(s => { if (!s.virtual) addPlace(s.name, s.lat, s.lng, 'bus stop'); }));
 const stopListEl = document.getElementById('stopList');
 Object.values(stopByName).forEach(s => {
   const o = document.createElement('option');
   o.value = s.name;
+  o.label = s.type;
   stopListEl.appendChild(o);
 });
 
 let origin = null, dest = null;
 let originMarker = null, destMarker = null;
-let pickMode = null;       // 'from' or 'to' while waiting for a map tap
+let pickMode = null;
 let planned = false;
 let lastOptions = [];
 let selectedIndex = -1;
@@ -241,7 +291,7 @@ function setPickMode(mode) {
   pickMode = mode;
   fromMapBtn.classList.toggle('on', mode === 'from');
   toMapBtn.classList.toggle('on', mode === 'to');
-  if (mode) planMsg.textContent = 'Tap the map to set ' + (mode === 'from' ? 'your start' : 'your destination') + '.';
+  if (mode) planMsg.textContent = 'Tap the map to set ' + (mode === 'from' ? 'your pickup' : 'your destination') + '.';
 }
 
 fromMapBtn.addEventListener('click', () => setPickMode(pickMode === 'from' ? null : 'from'));
@@ -254,16 +304,17 @@ map.on('click', (e) => {
   setPickMode(null);
 });
 
-// Typing a stop name
 function typedStop(kind, input) {
-  const s = stopByName[input.value.trim().toLowerCase()];
+  const v = input.value.trim().toLowerCase();
+  if (!v) return;
+  let s = stopByName[v];
+  if (!s) s = Object.values(stopByName).find(p => p.name.toLowerCase().includes(v));
   if (s) { setPoint(kind, s.lat, s.lng, s.name); planMsg.textContent = ''; }
-  else if (input.value.trim()) planMsg.textContent = 'Pick a stop from the list, or use "Pick on map".';
+  else planMsg.textContent = 'Place not found. Try another spelling, or use "Map" to tap it.';
 }
 fromInput.addEventListener('change', () => typedStop('from', fromInput));
 toInput.addEventListener('change', () => typedStop('to', toInput));
 
-// Auto-detect my location
 document.getElementById('locBtn').addEventListener('click', () => {
   if (!navigator.geolocation) { planMsg.textContent = 'Your browser does not support location.'; return; }
   planMsg.textContent = 'Finding your location...';
@@ -278,9 +329,8 @@ document.getElementById('locBtn').addEventListener('click', () => {
   );
 });
 
-// Ask the server for the best buses
 async function findBuses(silent) {
-  if (!origin || !dest) { planMsg.textContent = 'Set both From and To first.'; return; }
+  if (!origin || !dest) { planMsg.textContent = 'Set both pickup and destination first.'; return; }
   if (!silent) planMsg.textContent = 'Searching...';
   const q = new URLSearchParams({ oLat: origin.lat, oLng: origin.lng, dLat: dest.lat, dLng: dest.lng });
   try {
@@ -289,7 +339,11 @@ async function findBuses(silent) {
     const data = await res.json();
     if (!res.ok) { planMsg.textContent = data.error || 'Something went wrong'; return; }
     planned = true;
-    renderOptions(data.options);
+    renderOptions(data.options, data);
+        if (!silent) {
+      planList.classList.add('enter');
+      setTimeout(() => planList.classList.remove('enter'), 1200);
+    }
     if (!silent && window.onPlanned) window.onPlanned(data.options.length);
   } catch (err) {
     planMsg.textContent = 'Could not reach the server.';
@@ -297,14 +351,23 @@ async function findBuses(silent) {
 }
 document.getElementById('findBtn').addEventListener('click', () => findBuses(false));
 
-function renderOptions(options) {
+function renderOptions(options, extra) {
   lastOptions = options;
+  extra = extra || {};
+
   if (options.length === 0) {
-    planList.innerHTML = '';
-    planMsg.textContent = 'No direct bus found within 1.5 km of both places, or the buses have already passed. Try other places.';
+    const n = extra.nearest;
+    let html = '<div class="empty"><b>No direct bus for this trip</b>' +
+      '<p>No route passes within 3 km of both places. Try a nearby landmark, or start from a bus stop.</p>';
+    if (n && n.from.length) html += '<p>Stops near your pickup: ' + n.from.map(s => s.name + ' (' + (s.meters / 1000).toFixed(1) + ' km)').join(', ') + '</p>';
+    if (n && n.to.length) html += '<p>Stops near your destination: ' + n.to.map(s => s.name + ' (' + (s.meters / 1000).toFixed(1) + ' km)').join(', ') + '</p>';
+    planList.innerHTML = html + '</div>';
+    planMsg.textContent = 'No direct bus found.';
     return;
   }
-  planMsg.textContent = options.length + ' option' + (options.length === 1 ? '' : 's') + ' found. Tap one to see it on the map.';
+
+  planMsg.textContent = (extra.widened ? 'No bus within 1.5 km, so these need a longer walk. ' : '') +
+    options.length + ' option' + (options.length === 1 ? '' : 's') + ' found. Tap one to see it on the map.';
   const firstLive = options.findIndex(o => o.live);
   const soonest = options.reduce((best, o, i) =>
     (o.live && (best < 0 || o.busEtaMin < options[best].busEtaMin)) ? i : best, -1);
@@ -314,12 +377,17 @@ function renderOptions(options) {
                  (i === soonest && options.filter(x => x.live).length > 1 ? '<span class="tag">Bus arrives first</span>' : '');
     const badge = o.live
       ? '<span class="badge ' + o.confidence + '">live</span>'
-      : '<span class="badge">no live bus</span>';
-    const l1 = 'Walk ' + o.walkToM + ' m to ' + o.board.name + (o.live ? ', bus arrives in ' + o.busEtaMin + ' min' : '');
-    const l2 = 'Ride ' + o.rideMin + ' min to ' + o.alight.name + ', then walk ' + o.walkFromM + ' m';
-    const total = o.live ? 'About ' + o.totalMin + ' min in total' : 'Ride only, no live bus right now';
+      : '<span class="badge">' + (o.status === 'passed' ? 'bus passed' : 'no live bus') + '</span>';
+    let l1 = 'Walk ' + o.walkToM + ' m to ' + o.board.name;
+    if (o.live) l1 += ', bus arrives in ' + o.busEtaMin + ' min';
+    else if (o.status === 'passed') l1 += '. The bus just passed this stop.';
+    else if (o.status === 'missed') l1 += '. The bus is too close to reach in time.';
+    else l1 += '. No passenger is sharing on this route right now.';
+    const l2 = 'Ride about ' + o.rideMin + ' min to ' + o.alight.name + ', then walk ' + o.walkFromM + ' m';
+    const total = o.live ? 'About ' + o.totalMin + ' min in total'
+      : 'Be the first to share your location on this bus and earn points';
     return '<button class="opt' + (i === selectedIndex ? ' sel' : '') + '" type="button" data-i="' + i + '">' +
-            '<div class="top"><span>' + o.desc + tags + '</span>' + badge + '</div>' +
+      '<div class="top"><span>' + o.desc + tags + '</span>' + badge + '</div>' +
       '<div class="line">' + l1 + '</div><div class="line">' + l2 + '</div>' +
       '<div class="total">' + total + '</div></button>';
   }).join('');
@@ -334,7 +402,7 @@ planList.addEventListener('click', (e) => {
   const idx = ROUTES.findIndex(r => r.id === o.routeId);
   routeSelect.value = idx;
   loadRoute(idx);
-  stopSelect.value = o.board.index;   // ETA shown is for the stop where you board
+  stopSelect.value = o.board.index;
   showEstimate();
 
   planLayer.clearLayers();
@@ -346,8 +414,19 @@ planList.addEventListener('click', (e) => {
     [o.board.lat, o.board.lng], [o.alight.lat, o.alight.lng]
   ]), { paddingTopLeft: [40, 120], paddingBottomRight: [40, Math.round(window.innerHeight * 0.45)] });
 
-  renderOptions(lastOptions);   // highlight the chosen card
-});  if (window.onSelected) window.onSelected();
+  renderOptions(lastOptions);
+  if (window.onSelected) window.onSelected();
+});
 
-// Keep the results fresh while the user is waiting
-setInterval(() => { if (planned && origin && dest && !document.body.classList.contains('state-ride')) findBuses(true); }, 10000);
+// Keep the results fresh while the user is waiting (not once a bus is chosen)
+setInterval(() => {
+  if (planned && origin && dest && !document.body.classList.contains('state-ride')) findBuses(true);
+}, 10000);
+
+// ---------- 8. Start: only fill the hidden route list. No route is loaded. ----------
+ROUTES.forEach((r, i) => {
+  const option = document.createElement('option');
+  option.value = i;
+  option.textContent = r.desc;
+  routeSelect.appendChild(option);
+});

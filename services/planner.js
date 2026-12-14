@@ -2,12 +2,11 @@ const ROUTES = require('../public/data.js');
 const { haversine } = require('../utils/geo');
 const tracker = require('./tracker');
 
-const MAX_WALK = 1500;      // meters: farthest you will walk to or from a stop
 const WALK_SPEED = 1.3;     // m/s
-const DEFAULT_SPEED = 6;    // m/s, used when a route has no live bus
+const DEFAULT_SPEED = 6;    // m/s, when a route has no live bus
 const MISS_TOLERANCE = 30;  // seconds
 
-function plan(oLat, oLng, dLat, dLng) {
+function plan(oLat, oLng, dLat, dLng, maxWalk) {
   const options = [];
 
   ROUTES.forEach(r => {
@@ -21,52 +20,66 @@ function plan(oLat, oLng, dLat, dLng) {
 
     let best = null;
     for (let i = 0; i < r.stops.length; i++) {
-      if (walkO[i] > MAX_WALK) continue;
+      if (walkO[i] > maxWalk) continue;
       for (let j = i + 1; j < r.stops.length; j++) {
-        if (walkD[j] > MAX_WALK) continue;
+        if (walkD[j] > maxWalk) continue;
 
         const walkSec = walkO[i] / WALK_SPEED;
         const rideSec = (geo.stopDist[j] - geo.stopDist[i]) / speed;
         const lastSec = walkD[j] / WALK_SPEED;
 
-        let busSec = null, boardSec = walkSec;
+        let status = 'none', busSec = null, boardSec = walkSec;
         if (live) {
           busSec = (geo.stopDist[i] - est.dist) / speed;
-          if (busSec < -5) continue;                        // bus already passed the stop
-          if (busSec < walkSec - MISS_TOLERANCE) continue;  // you cannot walk there in time
-          boardSec = Math.max(busSec, walkSec);
+          if (busSec < -5) status = 'passed';                       // bus already went by
+          else if (busSec < walkSec - MISS_TOLERANCE) status = 'missed';   // cannot walk there in time
+          else { status = 'live'; boardSec = Math.max(busSec, walkSec); }
         }
 
         const total = boardSec + rideSec + lastSec;
-        if (!best || total < best.total) {
-          best = { i, j, total, busSec, rideSec, walkSec, lastSec };
+        const score = (status === 'live' ? 0 : 1e7) + total;
+        if (!best || score < best.score) {
+          best = { i, j, status, busSec, rideSec, total, score };
         }
       }
     }
 
     if (best) {
       const bs = r.stops[best.i], as = r.stops[best.j];
+      const isLive = best.status === 'live';
       options.push({
         routeId: r.id,
         name: r.name,
         desc: r.desc,
-        live: live,
-        confidence: live ? est.confidence : null,
+        live: isLive,
+        status: best.status,
+        confidence: isLive ? est.confidence : null,
         board: { name: bs.name, lat: bs.lat, lng: bs.lng, index: best.i },
         alight: { name: as.name, lat: as.lat, lng: as.lng, index: best.j },
         walkToM: Math.round(walkO[best.i]),
         walkFromM: Math.round(walkD[best.j]),
-        busEtaMin: live ? Math.max(0, Math.round(best.busSec / 60)) : null,
+        busEtaMin: isLive ? Math.max(0, Math.round(best.busSec / 60)) : null,
         rideMin: Math.max(1, Math.round(best.rideSec / 60)),
-        totalMin: live ? Math.max(1, Math.round(best.total / 60)) : null,
-        sortKey: best.total
+        totalMin: isLive ? Math.max(1, Math.round(best.total / 60)) : null,
+        sortKey: best.score
       });
     }
   });
 
-  // Live buses first (fastest total), then routes without a live bus
   options.sort((a, b) => (b.live - a.live) || (a.sortKey - b.sortKey));
   return options;
 }
 
-module.exports = { plan };
+// Closest real bus stops to a point (used when no bus is found)
+function nearestStops(lat, lng, n) {
+  const seen = {};
+  ROUTES.forEach(r => r.stops.forEach(s => {
+    if (s.virtual) return;
+    const d = haversine([lat, lng], [s.lat, s.lng]);
+    const k = s.name.toLowerCase();
+    if (!seen[k] || d < seen[k].meters) seen[k] = { name: s.name, meters: Math.round(d) };
+  }));
+  return Object.values(seen).sort((a, b) => a.meters - b.meters).slice(0, n);
+}
+
+module.exports = { plan, nearestStops };

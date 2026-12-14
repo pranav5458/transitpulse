@@ -1,0 +1,157 @@
+/* ===== keyframes ===== */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes sheetUp { from { opacity: 0; transform: translateY(46px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@keyframes heroShift { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+@keyframes drive { from { transform: translateX(-70px); } to { transform: translateX(110vw); } }
+@keyframes road { to { background-position: -28px 0; } }
+@keyframes sweep { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,.55); } 70%, 100% { box-shadow: 0 0 0 8px rgba(22,163,74,0); } }
+@keyframes ring { 0% { transform: scale(.5); opacity: .7; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes flow { to { stroke-dashoffset: -16; } }
+@keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
+@keyframes drift { from { transform: translate(-6px, 0); } to { transform: translate(8px, -6px); } }
+@keyframes wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(-2deg) translateY(-3px); } }
+@keyframes avatarPulse { 0% { box-shadow: 0 0 0 0 rgba(15,118,110,.45); } 70%, 100% { box-shadow: 0 0 0 14px rgba(15,118,110,0); } }
+
+/* ===== home: hero ===== */
+.hero { background: linear-gradient(135deg, #0F766E, #0b4f4a, #0d9488, #0F766E); background-size: 300% 300%; animation: heroShift 14s ease infinite alternate; }
+.hero::before { content: ''; position: absolute; left: 0; right: 0; bottom: 57px; height: 2px; z-index: 0;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.4) 0 14px, transparent 14px 28px); animation: road 1s linear infinite; }
+.hero::after { content: ''; position: absolute; left: 0; bottom: 58px; width: 54px; height: 28px; z-index: 0; animation: drive 9s linear infinite;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 28'%3E%3Crect x='2' y='4' width='50' height='17' rx='5' fill='%23fbbf24'/%3E%3Crect x='7' y='8' width='9' height='7' rx='1.5' fill='%23fff7d6'/%3E%3Crect x='19' y='8' width='9' height='7' rx='1.5' fill='%23fff7d6'/%3E%3Crect x='31' y='8' width='9' height='7' rx='1.5' fill='%23fff7d6'/%3E%3Crect x='43' y='8' width='7' height='11' rx='1.5' fill='%23fff7d6'/%3E%3Ccircle cx='14' cy='22' r='4.5' fill='%23111827'/%3E%3Ccircle cx='42' cy='22' r='4.5' fill='%23111827'/%3E%3C/svg%3E") no-repeat center / contain; }
+.herotop { animation: fadein .6s ease both; }
+.brand svg { animation: beat 2.4s ease-in-out infinite; }
+.hero h1 { animation: rise .7s .1s ease both; }
+.hero p { animation: rise .7s .25s ease both; }
+
+/* ===== home: search card and buttons ===== */
+.searchbox { animation: rise .7s .2s ease both; }
+.srow input { transition: box-shadow .2s, background .2s, border-color .2s; }
+.srow input:focus { outline: none; background: #fff; border-color: #0F766E; box-shadow: 0 0 0 4px rgba(15,118,110,.18); }
+
+.share, .ico, .pill, .tile, .rcard, .gcard, .rec, .opt, .rowitem { position: relative; overflow: hidden; }
+.share { background: linear-gradient(135deg, #0F766E, #0d9488); box-shadow: 0 6px 16px rgba(15,118,110,.3); transition: transform .15s ease, box-shadow .2s ease; }
+.share:hover { box-shadow: 0 8px 22px rgba(15,118,110,.4); }
+.share:active { transform: scale(.97); }
+.searchbox .share::after { content: ''; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg); animation: sweep 3.4s ease-in-out infinite; }
+.ico { transition: transform .15s ease, background .2s ease; }
+.ico:active { transform: scale(.92); }
+
+.locchip::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; margin-right: 7px; animation: pulse 1.8s infinite; }
+.locchip.off::before { background: #dc2626; animation: none; }
+
+/* ===== scroll reveal ===== */
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.in { opacity: 1; transform: none; }
+
+/* ===== home: tiles, route cards, promo, graffiti ===== */
+.tile { transition: transform .2s ease, box-shadow .2s ease; }
+.tile svg { transition: transform .45s ease; }
+.tile:hover { transform: translateY(-4px); box-shadow: 0 10px 22px rgba(18,32,43,.12); }
+.tile:hover svg { transform: scale(1.07); }
+.tile:active { transform: scale(.96); }
+.rcard, .gcard { transition: transform .2s ease, box-shadow .2s ease; }
+.rcard:hover { transform: translateY(-4px); box-shadow: 0 10px 22px rgba(18,32,43,.12); }
+.gcard:hover { transform: translateY(-3px); }
+.rcard:active, .gcard:active { transform: scale(.97); }
+.rec { transition: background .2s ease, padding-left .2s ease; }
+.rec:hover { background: #f4f6f8; padding-left: 6px; }
+
+.skel { flex: 0 0 220px; height: 92px; border-radius: 16px; background: linear-gradient(90deg, #e8edf1 25%, #f6f8fa 37%, #e8edf1 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
+
+.promo { position: relative; overflow: hidden; transition: transform .2s ease; }
+.promo:active { transform: scale(.98); }
+.promo::after { content: ''; position: absolute; top: 0; left: -60%; width: 35%; height: 100%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.18), transparent); transform: skewX(-20deg); animation: sweep 4.2s ease-in-out infinite; }
+.promo svg { flex: none; animation: bob 3s ease-in-out infinite; }
+
+.doodles { animation: drift 16s ease-in-out infinite alternate; }
+.graffiti .tag { animation: wobble 6s ease-in-out infinite; }
+
+/* ===== bottom bar ===== */
+.bottomnav a { transition: color .25s ease; }
+.bottomnav a svg { transition: transform .2s ease; }
+.bottomnav a.active svg { animation: bob 2.6s ease-in-out infinite; }
+.bottomnav a:active svg { transform: scale(.85); }
+
+/* ===== account and login ===== */
+.avatar { animation: avatarPulse 2.6s ease-out infinite; }
+body.auth-page { min-height: 100vh; background: linear-gradient(135deg, #0F766E, #0b4f4a, #0d9488, #134e4a); background-size: 300% 300%; animation: heroShift 12s ease infinite alternate; }
+.auth-card { box-shadow: 0 18px 40px rgba(0,0,0,.22); }
+.tab { transition: background .25s ease, color .25s ease, transform .15s ease; }
+.tab:active { transform: scale(.96); }
+
+/* ===== buses page ===== */
+body.state-results .drawer, body.state-ride .drawer { animation: sheetUp .45s ease both; }
+.tripbar { animation: dropIn .4s ease both; }
+.msgbar { animation: fadein .4s ease both; }
+.opt { transition: transform .15s ease, border-color .2s ease, box-shadow .2s ease; }
+.opt:hover { box-shadow: 0 6px 16px rgba(18,32,43,.12); }
+.opt:active { transform: scale(.98); }
+.enter .opt { animation: rise .5s ease both; }
+.enter .opt:nth-child(2) { animation-delay: .08s; }
+.enter .opt:nth-child(3) { animation-delay: .16s; }
+.enter .opt:nth-child(4) { animation-delay: .24s; }
+.enter .opt:nth-child(5) { animation-delay: .32s; }
+.enter .opt:nth-child(n+6) { animation-delay: .4s; }
+.enter .tag { animation: pop .5s .3s ease both; }
+
+.busicon::before { content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px;
+  border-radius: 50%; background: rgba(15,118,110,.35); z-index: -1; pointer-events: none; animation: ring 1.8s ease-out infinite; }
+path.flowdash { stroke-dasharray: 2 14; stroke-linecap: round; animation: flow 1s linear infinite; }
+
+/* ===== tap ripple ===== */
+.rip { position: absolute; border-radius: 50%; background: rgba(15,118,110,.22); transform: scale(0); animation: ripple .6s ease-out; pointer-events: none; }
+.share .rip, .pill .rip, .ico.on .rip { background: rgba(255,255,255,.45); }
+
+/* ===== respect "reduce motion" settings ===== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; }
+  .hero::after, .busicon::before { display: none; }
+}
+/* ===== hover motion: spinning border, cursor glow, tilt ===== */
+@property --a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@keyframes spin { to { --a: 360deg; } }
+
+.tile, .rcard, .rec, .opt { --mx: 50%; --my: 50%; }
+
+/* the spinning gradient border */
+.tile::before, .rcard::before, .rec::before, .opt::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+  pointer-events: none; opacity: 0; transition: opacity .25s ease;
+  background: conic-gradient(from var(--a), #0F766E, #fbbf24, #38bdf8, #0F766E);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.tile:hover::before, .rcard:hover::before, .rec:hover::before, .opt:hover::before,
+.tile:active::before, .rcard:active::before, .rec:active::before, .opt:active::before,
+.tile:focus-visible::before, .rcard:focus-visible::before, .rec:focus-visible::before, .opt:focus-visible::before {
+  opacity: 1; animation: spin 2.2s linear infinite;
+}
+
+/* the soft glow that follows the cursor */
+.tile::after, .rcard::after, .rec::after, .opt::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  opacity: 0; transition: opacity .25s ease;
+  background: radial-gradient(180px circle at var(--mx) var(--my), rgba(15,118,110,.16), transparent 70%);
+}
+.tile:hover::after, .rcard:hover::after, .rec:hover::after, .opt:hover::after { opacity: 1; }
+
+/* recent trips are rows, so give their border its own shape */
+.rec::before, .rec::after { inset: 2px 0; border-radius: 12px; }
+.rec svg { transition: transform .4s ease, color .2s ease; }
+.rec:hover svg { transform: rotate(-40deg); color: #0F766E; }
+
+/* tiles and route cards tilt toward the cursor */
+.tile:hover, .rcard:hover {
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+}

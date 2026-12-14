@@ -4,76 +4,110 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TransitPulse</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="home.css">
+    <link rel="stylesheet" href="fx.css">
+      <script src="fx.js"></script>
 </head>
-<body class="app state-search">
-  <div id="map"></div>
+<body class="home2">
+  <header class="hero">
+    <div class="heroin">
+      <div class="herotop">
+        <div class="brand">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l2-6 4 12 2-6h7"/></svg>
+          TransitPulse
+        </div>
+        <a id="ptsPill" class="chip" href="/account.html">0 pts</a>
+      </div>
+      <h1 id="greeting">Hello</h1>
+      <p>Where are you going today?</p>
+    </div>
+    <svg class="skyline" viewBox="0 0 400 50" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 50V34h18v-6h6v6h12V22h8v-8h6v8h8V34h14V26h6v8h20V20l6-8 6 8v14h16V30h8v4h18V24h10v-6h6v6h10v16h14V28h8v6h20V30h6V22l8-10 8 10v12h16V32h12v-4h8v6h18V36h20v14z"/></svg>
+  </header>
 
-  <div class="topbar">
-    <span id="userName" class="pill"></span>
-    <span class="topright">
-      <a id="dashLink" href="/dashboard.html" class="pill hidden">Dashboard</a>
-      <button id="logoutBtn" type="button" class="pill">Log out</button>
-    </span>
-  </div>
-
-  <div class="topstack">
-    <div class="searchcard">
+  <main class="page2">
+    <section class="searchbox">
       <div class="srow">
         <span class="dot green"></span>
-        <input id="fromInput" list="stopList" placeholder="Pickup: type a stop" autocomplete="off" aria-label="From">
+        <input id="fromInput" list="stopList" placeholder="Pickup location" autocomplete="off" aria-label="Pickup">
         <button id="locBtn" type="button" class="ico" aria-label="Use my location">GPS</button>
-        <button id="fromMapBtn" type="button" class="ico" aria-label="Pick start on map">Map</button>
       </div>
       <div class="srow">
         <span class="dot red"></span>
-        <input id="toInput" list="stopList" placeholder="Where to?" autocomplete="off" aria-label="To">
-        <button id="toMapBtn" type="button" class="ico" aria-label="Pick destination on map">Map</button>
+        <input id="toInput" list="stopList" placeholder="Where are you going?" autocomplete="off" aria-label="Destination">
       </div>
       <button id="findBtn" class="share" type="button">Find buses</button>
-    </div>
+      <p id="homeMsg" class="hmsg"></p>
+      <button id="locChip" class="locchip" type="button">Checking location...</button>
+    </section>
 
-    <div class="tripbar" id="tripBar">
-      <div class="tripbar-text"><span id="tripFrom"></span> <b>to</b> <span id="tripTo"></span></div>
-      <button id="editTrip" type="button" class="ico">Edit</button>
-    </div>
+    <section class="sec2" id="recentSection" hidden>
+      <h2>Recent trips <button id="clearRecent" type="button">Clear</button></h2>
+      <div id="recentList" class="recents"></div>
+    </section>
 
-    <p id="planMsg" class="msgbar"></p>
-  </div>
+    <section class="sec2">
+      <h2>Popular places</h2>
+      <div id="tiles" class="tiles"></div>
+    </section>
 
-  <div class="drawer" id="drawer">
-    <button id="drawerHandle" class="handle" type="button" aria-label="Expand or collapse panel"></button>
-    <h2 id="drawerTitle" class="dh">Buses for your trip</h2>
-    <button id="backBtn" class="linkbtn" type="button">&larr; Back to results</button>
-    <div id="planList"></div>
+    <section class="sec2">
+      <h2>Popular routes</h2>
+      <div id="popularList" class="hscroll"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+    </section>
 
-    <div class="live">
-      <details>
-        <summary>Browse a single route</summary>
-        <select id="routeSelect" aria-label="Route"></select>
-        <p id="routeDesc" class="info"></p>
-      </details>
+    <a class="promo" href="/account.html">
+      <svg viewBox="0 0 48 48" width="54" height="54" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#fbbf24"/><circle cx="24" cy="24" r="15" fill="none" stroke="#b45309" stroke-width="3"/><path d="M20 30V18l8 12V18" stroke="#b45309" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>
+        <div class="ptitle">Share your ride, earn rewards</div>
+        <div class="psub">Earn points for every kilometre you travel, and get a coupon at every 100 points.</div>
+        <div class="pbadge"><span id="promoPts">0</span> points so far</div>
+      </div>
+    </a>
 
-      <label for="stopSelect">Boarding stop</label>
-      <select id="stopSelect"></select>
+    <section class="sec2">
+      <h2>Go places with TransitPulse</h2>
+      <div id="goPlaces" class="hscroll"></div>
+    </section>
 
-      <p class="eta-label">Estimated arrival</p>
-      <p class="eta" id="eta">-- min</p>
-      <span class="badge" id="confidence">No data yet</span>
-      <p class="info" id="info">Waiting for reports...</p>
+    <section class="graffiti" aria-hidden="true">
+      <svg class="doodles" viewBox="0 0 360 150" fill="none" stroke="#b7c2cf" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="20" y="30" width="62" height="34" rx="9"/><circle cx="38" cy="70" r="6"/><circle cx="66" cy="70" r="6"/><path d="M28 40h46M28 50h46"/>
+        <path d="M250 20c0-12 22-12 22 0 0 12-11 22-11 22s-11-10-11-22z"/><circle cx="261" cy="20" r="4"/>
+        <path d="M110 120c50-40 100 30 160-10" stroke-dasharray="6 8"/>
+        <path d="M300 130V90h14v-12h8v12h14v40z"/><path d="M200 36v-12h8v12M196 36h16v14h-16z"/>
+      </svg>
+      <div class="tag">#goJodhpur</div>
+      <p>Made for Jodhpur</p>
+      <p>Crafted at MBM University</p>
+    </section>
 
-      <button id="shareBtn" class="share" type="button">Share my location</button>
-      <p class="info" id="shareStatus">Location sharing is off.</p>
-    </div>
     <datalist id="stopList"></datalist>
+  </main>
+
+  <nav class="bottomnav">
+    <a class="active" href="/home.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</a>
+    <a href="/account.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Account</a>
+  </nav>
+
+  <div id="locGate" class="gate hidden">
+    <div class="gatebox">
+      <h3>Turn on location</h3>
+      <p>TransitPulse needs your location to find buses near you.</p>
+      <ol>
+        <li>Click the lock icon next to the web address.</li>
+        <li>Set <b>Location</b> to <b>Allow</b>.</li>
+        <li>Press <b>Try again</b>.</li>
+      </ol>
+      <button id="gateTry" class="share" type="button">Try again</button>
+      <button id="gateSkip" class="share ghost" type="button">Continue without</button>
+    </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="/socket.io/socket.io.js"></script>
   <script src="guard.js"></script>
   <script src="data.js"></script>
-  <script src="app.js"></script>
-  <script src="ui.js"></script>
+  <script src="places.js"></script>
+  <script src="art.js"></script>
+  <script src="home.js"></script>
 </body>
 </html>
