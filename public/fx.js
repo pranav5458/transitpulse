@@ -46,7 +46,8 @@
     }, 2600);
   }
     // 4) The glow and the tilt follow the cursor
-  var FX = '.tile, .rcard, .rec, .opt';
+  var FX = '.tile, .rcard, .rec, .opt, .icard, .impactcard, .hcard, .badge2, .sbox, .ticket, .rowitem';
+  var TILT = '.tile, .rcard, .badge2, .sbox, .streak, .goal';
   document.addEventListener('pointermove', function (e) {
     var el = e.target.closest ? e.target.closest(FX) : null;
     if (!el) return;
@@ -54,7 +55,7 @@
     var x = e.clientX - r.left, y = e.clientY - r.top;
     el.style.setProperty('--mx', x + 'px');
     el.style.setProperty('--my', y + 'px');
-    if (e.pointerType === 'mouse' && (el.classList.contains('tile') || el.classList.contains('rcard'))) {
+    if (e.pointerType === 'mouse' && el.matches(TILT)) {
       el.style.setProperty('--ry', ((x / r.width - 0.5) * 10).toFixed(1) + 'deg');
       el.style.setProperty('--rx', ((0.5 - y / r.height) * 10).toFixed(1) + 'deg');
     }
@@ -66,4 +67,5 @@
       el.style.setProperty('--ry', '0deg');
     }
   });
+  
 })();

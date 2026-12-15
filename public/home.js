@@ -224,4 +224,10 @@
     const r = popular[Number(btn.dataset.i)];
     if (r) go(r.from, r.to);
   });
+    // ----- sharing preference (used by the buses page) -----
+  const shareOpt = $('shareOpt');
+  shareOpt.checked = localStorage.getItem('shareOn') !== '0';
+  shareOpt.addEventListener('change', () => {
+    localStorage.setItem('shareOn', shareOpt.checked ? '1' : '0');
+  });
 })();

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="fx.css">
-    <script src="fx.js"></script>
+    
 </head>
 <body class="app state-results" data-page="trip">
   <div id="map"></div>
@@ -64,9 +64,13 @@
       <p class="eta" id="eta">-- min</p>
       <span class="badge" id="confidence">No data yet</span>
       <p class="info" id="info">Waiting for reports...</p>
-
-      <button id="shareBtn" class="share" type="button">Share my location</button>
-      <p class="info" id="shareStatus">Location sharing is off.</p>
+      <div class="sharerow">
+        <div>
+          <div class="stitle">Location sharing</div>
+          <p class="info" id="shareStatus">Starts when you pick a bus.</p>
+        </div>
+        <label class="switch"><input id="shareToggle" type="checkbox" checked aria-label="Share my location while riding"><span></span></label>
+      </div>
     </div>
     <datalist id="stopList"></datalist>
   </div>
@@ -78,6 +82,6 @@
   <script src="places.js"></script>
   <script src="app.js"></script>
   <script src="ui.js"></script>
- 
+ <script src="fx.js"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="home.css">
     <link rel="stylesheet" href="fx.css">
-      <script src="fx.js"></script>
+      
 </head>
 <body class="homepage">
   <main class="page">
@@ -25,18 +25,17 @@
       <div><div class="statnum" id="accPoints">0</div><div class="rsub">Points</div></div>
       <div><div class="statnum" id="accRole">Passenger</div><div class="rsub">Account type</div></div>
     </section>
-
+           <div id="impact"></div>
     <a id="dashLink" class="rowitem hidden" href="/dashboard.html"><span class="ric">D</span><span><div class="rtitle">Operator dashboard</div><div class="rsub">Live buses and statistics</div></span></a>
 
     <button id="logoutBtn" class="share danger" type="button">Log out</button>
   </main>
 
-    <nav class="bottomnav">
-    <a href="/home.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</a>
-    <a class="active" href="/account.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Account</a>
-  </nav>
-
+  
+   <script src="nav.js"></script>
   <script src="guard.js"></script>
   <script src="account.js"></script>
+    <script src="impact.js"></script>
+  <script src="fx.js"></script>
 </body>
 </html>

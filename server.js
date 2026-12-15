@@ -20,7 +20,8 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/reports', require('./routes/reports')(io));
 app.use('/api/stats', require('./routes/stats'));
 app.use('/api/plan', require('./routes/plan'));
-
+app.use('/api/rewards', require('./routes/rewards'));
+app.use('/api/impact', require('./routes/impact'));
 // Only logged-in users can connect to the live channel
 io.use((socket, next) => {
   try {

@@ -53,7 +53,7 @@ const stopSelect = document.getElementById('stopSelect');
 const etaEl = document.getElementById('eta');
 const confEl = document.getElementById('confidence');
 const infoEl = document.getElementById('info');
-const shareBtn = document.getElementById('shareBtn');
+const shareToggle = document.getElementById('shareToggle');
 const shareStatus = document.getElementById('shareStatus');
 const userNameEl = document.getElementById('userName');
 
@@ -156,10 +156,14 @@ function loadRoute(index) {
 stopSelect.addEventListener('change', showEstimate);
 routeSelect.addEventListener('change', () => loadRoute(routeSelect.value));
 
-// ---------- 6. Share my location (sends real reports) ----------
+// ---------- 6. Location sharing: starts by itself once you pick a bus ----------
 let watchId = null;
 let userMarker = null;
 let lastSent = 0;
+const MAX_OFF_ROUTE_M = 200;   // location is only sent while you are near this bus route
+
+function sharingAllowed() { return localStorage.getItem('shareOn') !== '0'; }
+function setShare(text) { shareStatus.textContent = text; }
 
 function updatePoints(points) {
   me.points = points;
@@ -167,12 +171,30 @@ function updatePoints(points) {
   userNameEl.textContent = me.name + ' (' + points + ' pts)';
 }
 
-function startSharing() {
-  if (!navigator.geolocation) {
-    shareStatus.textContent = 'Your browser does not support location.';
-    return;
+// How far (in metres) a point is from the route line that is shown
+function distToRoute(lat, lng) {
+  if (!current) return Infinity;
+  const path = current.path || current.stops.map(s => [s.lat, s.lng]);
+  const kx = Math.cos(lat * Math.PI / 180);
+  let best = Infinity;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    const ax = a[1] * kx, ay = a[0], bx = b[1] * kx, by = b[0];
+    const px = lng * kx, py = lat;
+    const dx = bx - ax, dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 === 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const m = Math.hypot(px - (ax + t * dx), py - (ay + t * dy)) * 111320;
+    if (m < best) best = m;
   }
-  shareStatus.textContent = 'Asking for permission...';
+  return best;
+}
+
+function startSharing() {
+  if (watchId !== null || !current) return;
+  if (!navigator.geolocation) { setShare('Your browser does not support location.'); return; }
+  setShare('Getting your location...');
   watchId = navigator.geolocation.watchPosition(
     async (pos) => {
       const lat = pos.coords.latitude;
@@ -184,6 +206,12 @@ function startSharing() {
         }).addTo(map).bindTooltip('You');
       } else {
         userMarker.setLatLng([lat, lng]);
+      }
+
+      // Nothing leaves your phone until you are on this bus route
+      if (distToRoute(lat, lng) > MAX_OFF_ROUTE_M) {
+        setShare('Waiting for you to board. Your location is not sent yet.');
+        return;
       }
 
       if (Date.now() - lastSent < 3000) return;
@@ -203,36 +231,48 @@ function startSharing() {
         const data = await res.json();
         if (watchId === null) return;
         if (data.accepted) {
-          shareStatus.textContent = 'Sharing your location. Report accepted.';
+          setShare('Sharing is on.' +
+            (data.totalKm !== undefined ? ' ' + data.totalKm.toFixed(2) + ' km shared in total.' : '') +
+            (data.earned ? ' +' + data.earned + ' pts' : ''));
           if (data.points !== undefined) updatePoints(data.points);
         } else {
-          shareStatus.textContent = 'Report not used: ' + data.reason;
+          setShare('Report not used: ' + data.reason);
         }
       } catch (err) {
-        shareStatus.textContent = 'Could not reach the server.';
+        setShare('Could not reach the server.');
       }
     },
     (err) => {
-      shareStatus.textContent = 'Could not get location: ' + err.message;
+      setShare(err.code === 1
+        ? 'Location is blocked in your browser. Allow it to earn points.'
+        : 'Could not get location: ' + err.message);
       stopSharing();
     },
     { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
   );
-  shareBtn.textContent = 'Stop sharing';
-  shareBtn.classList.add('stop');
 }
 
 function stopSharing() {
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
   if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
-  shareBtn.textContent = 'Share my location';
-  shareBtn.classList.remove('stop');
-  shareStatus.textContent = 'Location sharing is off.';
+  setShare(sharingAllowed() ? 'Starts when you pick a bus.' : 'Sharing is paused. No location is sent.');
 }
 
-shareBtn.addEventListener('click', () => {
-  if (watchId === null) startSharing(); else stopSharing();
+// Called when the user picks a bus
+function autoShare() {
+  if (sharingAllowed()) startSharing();
+  else setShare('Sharing is paused. Switch it on to earn points.');
+}
+
+shareToggle.checked = sharingAllowed();
+shareToggle.addEventListener('change', () => {
+  localStorage.setItem('shareOn', shareToggle.checked ? '1' : '0');
+  if (shareToggle.checked) {
+    if (current) startSharing(); else setShare('Starts when you pick a bus.');
+  } else {
+    stopSharing();
+  }
 });
 
 // ---------- 7. Trip planner ----------
@@ -266,6 +306,7 @@ let pickMode = null;
 let planned = false;
 let lastOptions = [];
 let selectedIndex = -1;
+let selectedRouteId = null;
 
 function setPoint(kind, lat, lng, label) {
   const color = kind === 'from' ? '#16a34a' : '#dc2626';
@@ -386,7 +427,7 @@ function renderOptions(options, extra) {
     const l2 = 'Ride about ' + o.rideMin + ' min to ' + o.alight.name + ', then walk ' + o.walkFromM + ' m';
     const total = o.live ? 'About ' + o.totalMin + ' min in total'
       : 'Be the first to share your location on this bus and earn points';
-    return '<button class="opt' + (i === selectedIndex ? ' sel' : '') + '" type="button" data-i="' + i + '">' +
+    return '<button class="opt' + (o.routeId === selectedRouteId ? ' sel' : '') + '" type="button" data-i="' + i + '">' +
       '<div class="top"><span>' + o.desc + tags + '</span>' + badge + '</div>' +
       '<div class="line">' + l1 + '</div><div class="line">' + l2 + '</div>' +
       '<div class="total">' + total + '</div></button>';
@@ -398,12 +439,15 @@ planList.addEventListener('click', (e) => {
   if (!btn) return;
   selectedIndex = Number(btn.dataset.i);
   const o = lastOptions[selectedIndex];
+  selectedRouteId = o.routeId;
 
   const idx = ROUTES.findIndex(r => r.id === o.routeId);
   routeSelect.value = idx;
   loadRoute(idx);
   stopSelect.value = o.board.index;
   showEstimate();
+  autoShare();
+  findBuses(true);   
 
   planLayer.clearLayers();
   const dash = { color: '#2563eb', weight: 4, dashArray: '6 8' };
@@ -419,9 +463,7 @@ planList.addEventListener('click', (e) => {
 });
 
 // Keep the results fresh while the user is waiting (not once a bus is chosen)
-setInterval(() => {
-  if (planned && origin && dest && !document.body.classList.contains('state-ride')) findBuses(true);
-}, 10000);
+setInterval(() => { if (planned && origin && dest) findBuses(true); }, 5000);
 
 // ---------- 8. Start: only fill the hidden route list. No route is loaded. ----------
 ROUTES.forEach((r, i) => {

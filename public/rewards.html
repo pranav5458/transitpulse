@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TransitPulse - Rewards</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="fx.css">
+</head>
+<body class="homepage">
+  <header class="hero">
+    <div class="heroin">
+      <div class="herotop">
+        <div class="brand">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l2-6 4 12 2-6h7"/></svg>
+          TransitPulse
+        </div>
+      </div>
+      <h1>Rewards</h1>
+      <p>Earn points on every kilometre you share</p>
+    </div>
+  </header>
+
+  <main class="page2">
+    <section class="searchbox rw">
+      <div class="ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="rtrack" cx="60" cy="60" r="52"/>
+          <circle id="rbar" class="rbar" cx="60" cy="60" r="52"/>
+        </svg>
+        <div class="rnum"><b id="rwPoints">0</b><span>points</span></div>
+      </div>
+      <p id="rwNext" class="rwnext">Loading...</p>
+      <button id="claimBtn" class="share" type="button" disabled>Claim a coupon</button>
+      <p id="rwMsg" class="hmsg"></p>
+    </section>
+
+    <section class="sec2">
+      <div class="statrow">
+        <div class="sbox"><b id="stKm">0</b><span>km shared</span></div>
+        <div class="sbox"><b id="stRate">20</b><span>points per km</span></div>
+        <div class="sbox"><b id="stCoupons">0</b><span>coupons</span></div>
+      </div>
+    </section>
+
+    <section class="sec2">
+      <h2>My coupons</h2>
+      <div id="coupons"></div>
+    </section>
+
+    <section class="sec2">
+      <h2>How it works</h2>
+      <div class="step"><b class="n">1</b><div>Pick your bus and board it. Sharing starts by itself while the switch is on, and you can pause it at any time.</div></div>
+      <div class="step"><b class="n">2</b><div>Earn points for every kilometre you travel. Reports that are off the route or repeated earn nothing.</div></div>
+      <div class="step"><b class="n">3</b><div>Every <b>100 points</b> you can claim a coupon.</div></div>
+      <div class="step"><b class="n">4</b><div>Your shared location helps everyone on that bus see an accurate arrival time. You can stop sharing at any time.</div></div>
+    </section>
+
+    <section class="sec2">
+      <h2>Top contributors</h2>
+      <div id="topList"></div>
+    </section>
+
+    <p class="gnote">The coupon offers shown here are demo offers. In a real launch they would come from the transport department or local partners.</p>
+  </main>
+
+  <script src="nav.js"></script>
+  <script src="guard.js"></script>
+  <script src="fx.js"></script>
+  <script src="rewards.js"></script>
+</body>
+</html>

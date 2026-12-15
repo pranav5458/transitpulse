@@ -45,19 +45,21 @@ function processReport(routeId, userId, lat, lng, now = Date.now()) {
     };
   }
 
-  // Estimate this user's speed from their previous report
+  // Estimate this user's speed, and how far they moved since the last report
   const prev = state[routeId][userId];
   let speed = prev ? prev.speed : null;
+  let movedM = 0;
   if (prev) {
     const dt = (now - prev.ts) / 1000;
     if (dt > 0 && dt <= 30) {
       const v = (snap.dist - prev.dist) / dt;
       if (v >= MIN_SPEED && v <= MAX_SPEED) speed = speed ? 0.6 * speed + 0.4 * v : v;
+      if (v >= 0.5 && v <= MAX_SPEED) movedM = snap.dist - prev.dist;   // only real forward movement counts
     }
   }
 
   state[routeId][userId] = { dist: snap.dist, ts: now, speed: speed };
-  return { accepted: true, dist: snap.dist, offRoute: snap.offRoute };
+  return { accepted: true, dist: snap.dist, offRoute: snap.offRoute, movedM: movedM };
 }
 
 // Combine all fresh reports of a route into one estimate

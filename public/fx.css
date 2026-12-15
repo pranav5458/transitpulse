@@ -155,3 +155,41 @@ path.flowdash { stroke-dasharray: 2 14; stroke-linecap: round; animation: flow 1
 .tile:hover, .rcard:hover {
   transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
 }
+/* ===== account and rewards pages: same hover motion ===== */
+:is(.icard, .impactcard, .hcard, .badge2, .sbox, .ticket, .rowitem) {
+  --mx: 50%; --my: 50%;
+  position: relative;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.badge2 { border-radius: 14px; padding: 10px 4px; }
+
+/* spinning rainbow border */
+:is(.icard, .impactcard, .hcard, .badge2, .sbox, .ticket, .rowitem)::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+  pointer-events: none; opacity: 0; transition: opacity .25s ease;
+  background: conic-gradient(from var(--a), #0F766E, #fbbf24, #38bdf8, #0F766E);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+:is(.icard, .impactcard, .hcard, .badge2, .sbox, .ticket, .rowitem):is(:hover, :active)::before {
+  opacity: 1; animation: spin 2.2s linear infinite;
+}
+
+/* glow that follows the cursor */
+:is(.icard, .impactcard, .hcard, .badge2, .sbox, .ticket, .rowitem)::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  opacity: 0; transition: opacity .25s ease;
+  background: radial-gradient(200px circle at var(--mx) var(--my), rgba(15,118,110,.16), transparent 70%);
+}
+:is(.icard, .impactcard, .hcard, .badge2, .sbox, .ticket, .rowitem):hover::after { opacity: 1; }
+
+/* floating lift: wide cards rise, small ones also tilt */
+:is(.icard, .impactcard, .hcard, .ticket, .rowitem):hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 26px rgba(18,32,43,.14);
+}
+:is(.badge2, .sbox, .streak, .goal):hover {
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+}
+.badge2:not(.on):hover { opacity: .8; filter: grayscale(.3); }
