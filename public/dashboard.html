@@ -3,44 +3,108 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TransitPulse - Operator dashboard</title>
+  <title>TransitPulse - Operations dashboard</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="dash.css">
 </head>
-<body class="dash-page">
-  <div class="dash-top">
-    <h1>Operator dashboard</h1>
-    <div>
-      <span id="status" class="info"></span>
-      <a href="/" class="dash-link">Passenger view</a>
-      <button id="logoutBtn" type="button">Log out</button>
+<body class="dash2">
+  <header class="d-top">
+    <div class="d-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l2-6 4 12 2-6h7"/></svg>
+      <div>
+        <h1>Operations dashboard</h1>
+        <p><span id="liveDot" class="live"></span><span id="updated">Connecting...</span></p>
+      </div>
     </div>
-  </div>
-
-  <div class="cards">
-    <div class="card"><div class="card-label">Active routes</div><div class="card-num" id="cActive">-</div></div>
-    <div class="card"><div class="card-label">Passengers sharing</div><div class="card-num" id="cSharing">-</div></div>
-    <div class="card"><div class="card-label">Accepted reports (5 min)</div><div class="card-num" id="cAccepted">-</div></div>
-    <div class="card"><div class="card-label">Rejected reports (5 min)</div><div class="card-num" id="cRejected">-</div></div>
-    <div class="card"><div class="card-label">Registered users</div><div class="card-num" id="cUsers">-</div></div>
-  </div>
-
-  <div class="dash-grid">
-    <div id="map"></div>
-    <div class="panel">
-      <h2>Routes</h2>
-      <table>
-        <thead><tr><th>Route</th><th>Sharing</th><th>Reports</th><th>Rejected</th><th>Confidence</th></tr></thead>
-        <tbody id="routesBody"></tbody>
-      </table>
-
-      <h2>Top contributors</h2>
-      <ul id="topList" class="plain"></ul>
-
-      <h2>Recently rejected reports</h2>
-      <ul id="rejectedList" class="plain"></ul>
+    <div class="d-actions">
+      <button id="pauseBtn" class="dbtn" type="button">Pause</button>
+      <button id="csvBtn" class="dbtn" type="button">Export CSV</button>
+      <a class="dbtn" href="/home.html">Passenger view</a>
+      <button id="logoutBtn" class="dbtn primary" type="button">Log out</button>
     </div>
-  </div>
+  </header>
+
+  <main class="d-main">
+    <section class="d-kpis">
+      <div class="kpi"><span>Active routes</span><b id="kActive">0</b><small id="kActiveSub">of 0 routes</small></div>
+      <div class="kpi"><span>Passengers sharing</span><b id="kSharing">0</b><small>right now</small></div>
+      <div class="kpi"><span>Reports, last 5 min</span><b id="kAccepted">0</b><small>accepted</small></div>
+      <div class="kpi"><span>Rejection rate</span><b id="kRate">0</b><small id="kRateSub">0 rejected</small></div>
+      <div class="kpi"><span>Riders</span><b id="kRiders">0</b><small id="kRidersSub">0 registered</small></div>
+      <div class="kpi"><span>Distance shared</span><b id="kKm">0</b><small id="kKmSub">km</small></div>
+    </section>
+
+    <div class="d-grid">
+      <div class="d-col">
+        <section class="d-card">
+          <div class="d-head">
+            <h2>Live map</h2>
+            <div class="fchips">
+              <button class="fchip on" data-f="all" type="button">All routes</button>
+              <button class="fchip" data-f="live" type="button">Live only</button>
+            </div>
+          </div>
+          <div id="map"></div>
+          <div id="legend" class="legend"></div>
+        </section>
+
+        <section class="d-card">
+          <div class="d-head"><h2>Reports per minute</h2><span class="muted">last 30 minutes</span></div>
+          <div id="chart"></div>
+          <div class="key"><i class="k ok"></i>Accepted <i class="k bad"></i>Rejected</div>
+        </section>
+      </div>
+
+      <div class="d-col">
+        <section class="d-card">
+          <div class="d-head"><h2>Alerts</h2></div>
+          <div id="alerts"></div>
+        </section>
+
+        <section class="d-card">
+          <div class="d-head"><h2>Service notice</h2><span class="muted">shown to every rider</span></div>
+          <input id="nTitle" type="text" maxlength="80" placeholder="Title, e.g. Route 5 is delayed" aria-label="Notice title">
+          <textarea id="nBody" maxlength="240" rows="2" placeholder="Details (optional)" aria-label="Notice details"></textarea>
+          <div class="nrow">
+            <select id="nLevel" aria-label="Notice type"><option value="info">Information</option><option value="warning">Warning</option></select>
+            <select id="nHours" aria-label="Show for"><option value="1">1 hour</option><option value="3">3 hours</option><option value="6" selected>6 hours</option><option value="24">24 hours</option></select>
+            <button id="nPublish" class="dbtn primary solid" type="button">Publish</button>
+          </div>
+          <p id="nMsg" class="muted"></p>
+          <div id="nList"></div>
+        </section>
+
+        <section class="d-card">
+          <div class="d-head"><h2>Top contributors</h2></div>
+          <div id="top"></div>
+        </section>
+
+        <section class="d-card">
+          <div class="d-head"><h2>Why reports were rejected</h2><span class="muted">last hour</span></div>
+          <div id="reasons"></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="d-card">
+      <div class="d-head">
+        <h2>Routes</h2>
+        <input id="tSearch" type="search" placeholder="Search a route" aria-label="Search routes">
+      </div>
+      <div class="tscroll">
+        <table class="d-table">
+          <thead id="tHead">
+            <tr>
+              <th data-k="desc">Route</th><th data-k="live">Status</th><th data-k="sharing">Sharing</th>
+              <th data-k="confidence">Confidence</th><th data-k="speedKmh">Speed</th>
+              <th data-k="accepted">Reports (5 min)</th><th data-k="rejected">Rejected</th><th data-k="rejectRate">Reject rate</th>
+            </tr>
+          </thead>
+          <tbody id="tBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="data.js"></script>

@@ -230,4 +230,13 @@
   shareOpt.addEventListener('change', () => {
     localStorage.setItem('shareOn', shareOpt.checked ? '1' : '0');
   });
+    // ----- notices from the transport operator -----
+  fetch('/api/notices', { headers: { Authorization: 'Bearer ' + authToken } })
+    .then(r => r.json())
+    .then(d => {
+      $('notices').innerHTML = (d.notices || []).map(n =>
+        '<div class="notice' + (n.level === 'warning' ? ' warn' : '') + '"><b>' + esc(n.title) + '</b>' +
+        (n.body ? '<span>' + esc(n.body) + '</span>' : '') + '</div>').join('');
+    })
+    .catch(() => {});
 })();
