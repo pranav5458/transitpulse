@@ -8,7 +8,7 @@ Live demo: https://transitpulse-2ioq.onrender.com
 
 ## Screenshots
 
-<img src="screenshots/home.png" width="230"> <img src="screenshots/login.png" width="230"> <img src="screenshots/live.png" width="230"> <img src="screenshots/rewards.png" width="230"> <img src="screenshots/accounts1.png" width="230"> 
+<img src="screenshots/home.jpeg" width="230"> <img src="screenshots/login.png" width="230"> <img src="screenshots/live.png" width="230"> <img src="screenshots/rewards.png" width="230"> <img src="screenshots/accounts1.png" width="230"> 
 
 <img src="screenshots/dashboard.png" width="700">
 
