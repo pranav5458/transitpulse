@@ -416,17 +416,28 @@ function renderOptions(options, extra) {
   planList.innerHTML = options.map((o, i) => {
     const tags = (i === firstLive ? '<span class="tag">Fastest</span>' : '') +
                  (i === soonest && options.filter(x => x.live).length > 1 ? '<span class="tag">Bus arrives first</span>' : '');
-    const badge = o.live
-      ? '<span class="badge ' + o.confidence + '">live</span>'
-      : '<span class="badge">' + (o.status === 'passed' ? 'bus passed' : 'no live bus') + '</span>';
-    let l1 = 'Walk ' + o.walkToM + ' m to ' + o.board.name;
-    if (o.live) l1 += ', bus arrives in ' + o.busEtaMin + ' min';
-    else if (o.status === 'passed') l1 += '. The bus just passed this stop.';
-    else if (o.status === 'missed') l1 += '. The bus is too close to reach in time.';
-    else l1 += '. No passenger is sharing on this route right now.';
+
+    let badge, l1, total;
+    const walk = 'Walk ' + o.walkToM + ' m (about ' + o.walkMin + ' min) to ' + o.board.name;
+    if (o.status === 'live') {
+      badge = '<span class="badge ' + o.confidence + '">live</span>';
+      l1 = walk + ', bus arrives in ' + o.busEtaMin + ' min';
+      total = 'About ' + o.totalMin + ' min in total';
+    } else if (o.status === 'missed') {
+      badge = '<span class="badge medium">bus nearby</span>';
+      l1 = walk + '. A live bus reaches this stop in about ' + o.busEtaMin + ' min, before you can walk there.';
+      total = 'You can still catch it further along: choose a later boarding stop below.';
+    } else if (o.status === 'passed') {
+      badge = '<span class="badge">bus passed</span>';
+      l1 = walk + '. The bus has already passed this stop.';
+      total = 'Wait for the next bus, or choose a later boarding stop below.';
+    } else {
+      badge = '<span class="badge">no live bus</span>';
+      l1 = walk + '. No passenger is sharing on this route right now.';
+      total = 'Be the first to share your location on this bus and earn points';
+    }
     const l2 = 'Ride about ' + o.rideMin + ' min to ' + o.alight.name + ', then walk ' + o.walkFromM + ' m';
-    const total = o.live ? 'About ' + o.totalMin + ' min in total'
-      : 'Be the first to share your location on this bus and earn points';
+
     return '<button class="opt' + (o.routeId === selectedRouteId ? ' sel' : '') + '" type="button" data-i="' + i + '">' +
       '<div class="top"><span>' + o.desc + tags + '</span>' + badge + '</div>' +
       '<div class="line">' + l1 + '</div><div class="line">' + l2 + '</div>' +

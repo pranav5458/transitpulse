@@ -5,6 +5,7 @@ const tracker = require('./tracker');
 const WALK_SPEED = 1.3;     // m/s
 const DEFAULT_SPEED = 6;    // m/s, when a route has no live bus
 const MISS_TOLERANCE = 30;  // seconds
+const RANK = { live: 0, missed: 1, none: 2, passed: 3 };
 
 function plan(oLat, oLng, dLat, dLng, maxWalk) {
   const options = [];
@@ -31,15 +32,15 @@ function plan(oLat, oLng, dLat, dLng, maxWalk) {
         let status = 'none', busSec = null, boardSec = walkSec;
         if (live) {
           busSec = (geo.stopDist[i] - est.dist) / speed;
-          if (busSec < -5) status = 'passed';                       // bus already went by
-          else if (busSec < walkSec - MISS_TOLERANCE) status = 'missed';   // cannot walk there in time
+          if (busSec < -5) status = 'passed';                              // bus already went by
+          else if (busSec < walkSec - MISS_TOLERANCE) status = 'missed';   // live, but you cannot walk there in time
           else { status = 'live'; boardSec = Math.max(busSec, walkSec); }
         }
 
         const total = boardSec + rideSec + lastSec;
-        const score = (status === 'live' ? 0 : 1e7) + total;
+        const score = RANK[status] * 1e7 + total;
         if (!best || score < best.score) {
-          best = { i, j, status, busSec, rideSec, total, score };
+          best = { i, j, status, busSec, walkSec, rideSec, total, score };
         }
       }
     }
@@ -47,18 +48,20 @@ function plan(oLat, oLng, dLat, dLng, maxWalk) {
     if (best) {
       const bs = r.stops[best.i], as = r.stops[best.j];
       const isLive = best.status === 'live';
+      const hasBus = isLive || best.status === 'missed';
       options.push({
         routeId: r.id,
         name: r.name,
         desc: r.desc,
         live: isLive,
         status: best.status,
-        confidence: isLive ? est.confidence : null,
+        confidence: hasBus ? est.confidence : null,
         board: { name: bs.name, lat: bs.lat, lng: bs.lng, index: best.i },
         alight: { name: as.name, lat: as.lat, lng: as.lng, index: best.j },
         walkToM: Math.round(walkO[best.i]),
         walkFromM: Math.round(walkD[best.j]),
-        busEtaMin: isLive ? Math.max(0, Math.round(best.busSec / 60)) : null,
+        walkMin: Math.max(1, Math.round(best.walkSec / 60)),
+        busEtaMin: hasBus ? Math.max(0, Math.round(best.busSec / 60)) : null,
         rideMin: Math.max(1, Math.round(best.rideSec / 60)),
         totalMin: isLive ? Math.max(1, Math.round(best.total / 60)) : null,
         sortKey: best.score
@@ -66,7 +69,7 @@ function plan(oLat, oLng, dLat, dLng, maxWalk) {
     }
   });
 
-  options.sort((a, b) => (b.live - a.live) || (a.sortKey - b.sortKey));
+  options.sort((a, b) => a.sortKey - b.sortKey);
   return options;
 }
 
