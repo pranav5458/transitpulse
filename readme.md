@@ -8,9 +8,9 @@ Live demo: https://transitpulse-2ioq.onrender.com
 
 ## Screenshots
 
-<img src="screenshots/home.jpeg" width="230"> <img src="screenshots/login.png" width="230"> <img src="screenshots/live.png" width="230"> <img src="screenshots/rewards.png" width="230"> <img src="screenshots/accounts1.png" width="230"> 
+<img src="screenshots/home.jpeg" width="230"> <img src="screenshots/login.jpeg" width="230"> <img src="screenshots/live.jpeg" width="230"> <img src="screenshots/rewards.jpeg" width="230"> <img src="screenshots/accounts1.jpeg" width="230"> 
 
-<img src="screenshots/dashboard.png" width="700">
+<img src="screenshots/dashboard.jpeg" width="700">
 
 ## What it does
 Many cities have no GPS devices on their buses. TransitPulse lets passengers voluntarily share their location during a trip. The server combines these reports to estimate where each bus is and when it will reach a stop.
